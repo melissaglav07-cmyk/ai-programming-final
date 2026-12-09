@@ -31,8 +31,13 @@ Audit for publication in a public GitHub repository, run with an AI coding assis
 - A dry run of `git add` on a copy of the repository confirmed `.env`, `.DS_Store` and cache files would not be uploaded, while `env.example`, `requirements.txt` and `schema.sql` would be.
 - README: all seven required sections present.
 
+## Post-publish check (9 December 2026)
+After the repository was published, it was cloned from GitHub without logging in. It opened successfully, and the files and full Git history were checked:
+- No `.env` file, Supabase key or real Supabase project URL appears in any tracked file or in the Git history, so no key rotation was needed.
+- No `.DS_Store`, cache or dependency files are tracked.
+- The `.gitignore` files are present in the repository.
+
 ## Remaining limitations
-- Git history could not be checked because the repository had not been created yet at the time of the audit. Since `.env` was never committed, no key rotation was needed.
 - The Supabase access rules could not be verified from the files; they need to be checked in the Supabase dashboard.
 - The public key is meant to be public, but anyone with it could change the table (see above).
 - Finding no further issues does not prove the project is completely safe.
