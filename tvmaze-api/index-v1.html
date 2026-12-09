@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>TVmaze Episode Finder</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 800px; margin: 40px auto; padding: 0 16px; }
+    input { padding: 8px; width: 300px; font-size: 16px; }
+    button { padding: 8px 14px; font-size: 16px; cursor: pointer; }
+    #show { display: flex; gap: 16px; margin: 20px 0; }
+    #show img { width: 120px; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border-bottom: 1px solid #ddd; padding: 6px; text-align: left; }
+    .error { color: #b00020; }
+  </style>
+</head>
+<body>
+  <h1>TVmaze Episode Finder</h1>
+
+  <!-- A form lets the user press Enter to submit -->
+  <form id="search-form">
+    <input id="search-input" type="text" placeholder="e.g. The Big Bang Theory" required>
+    <button type="submit">Search</button>
+  </form>
+
+  <p id="message"></p>
+  <div id="show"></div>
+  <div id="episodes"></div>
+
+  <script>
+    const BASE_URL = "https://api.tvmaze.com";
+
+    // STEP 1: Name -> show (and its ID)
+    // Endpoint: /singlesearch/shows?q=NAME
+    // Returns the single best-matching show as one object, including its "id".
+    // Returns 404 if nothing matches.
+    async function getShowByName(name) {
+      const url = `${BASE_URL}/singlesearch/shows?q=${encodeURIComponent(name)}`;
+      const response = await fetch(url);
+      if (response.status === 404) return null;            // no show found
+      if (!response.ok) throw new Error(`Error ${response.status}`);
+      return response.json();
+    }
+
+    // STEP 2: ID -> list of episodes
+    // Endpoint: /shows/ID/episodes
+    // We use the ID (not the name) because IDs are unique and exact,
+    // while names can be misspelled or shared by several shows.
+    async function getEpisodes(showId) {
+      const response = await fetch(`${BASE_URL}/shows/${showId}/episodes`);
+      if (!response.ok) throw new Error(`Error ${response.status}`);
+      return response.json();                               // an array of episodes
+    }
+
+    // STEP 3: Show the results on the page
+    function displayShow(show) {
+      const img = show.image ? `<img src="${show.image.medium}" alt="${show.name}">` : "";
+      document.getElementById("show").innerHTML = `
+        ${img}
+        <div>
+          <h2>${show.name}</h2>
+          <p>Premiered: ${show.premiered || "unknown"} · Show ID: ${show.id}</p>
+        </div>`;
+    }
+
+    function displayEpisodes(episodes) {
+      const rows = episodes.map(ep => `
+        <tr>
+          <td>S${ep.season}E${ep.number}</td>
+          <td>${ep.name}</td>
+          <td>${ep.airdate || "-"}</td>
+        </tr>`).join("");
+
+      document.getElementById("episodes").innerHTML = `
+        <p>${episodes.length} episodes</p>
+        <table>
+          <tr><th>Episode</th><th>Title</th><th>Air date</th></tr>
+          ${rows}
+        </table>`;
+    }
+
+    // Runs when the user presses Enter or clicks Search
+    document.getElementById("search-form").addEventListener("submit", async (event) => {
+      event.preventDefault();                               // stop the page from reloading
+      const name = document.getElementById("search-input").value.trim();
+      const message = document.getElementById("message");
+
+      message.className = "";
+      message.textContent = "Searching...";
+      document.getElementById("show").innerHTML = "";
+      document.getElementById("episodes").innerHTML = "";
+
+      try {
+        const show = await getShowByName(name);             // call 1
+        if (!show) {
+          message.className = "error";
+          message.textContent = `No show found for "${name}".`;
+          return;
+        }
+        const episodes = await getEpisodes(show.id);        // call 2
+        message.textContent = "";
+        displayShow(show);
+        displayEpisodes(episodes);
+      } catch (error) {
+        message.className = "error";
+        message.textContent = "Something went wrong: " + error.message;
+      }
+    });
+  </script>
+</body>
+</html>

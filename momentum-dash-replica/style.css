@@ -1,0 +1,209 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  color: #fff;
+  overflow: hidden;
+}
+
+/* Background photo, with a warm gradient underneath in case the photo can't load (e.g. offline) */
+.background {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(160deg, #8a6f63 0%, #c7ad8f 50%, #4b4a52 100%);
+  background-size: cover;
+  background-position: center;
+  transition: opacity 0.8s ease;
+  z-index: -2;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.25);
+  z-index: -1;
+}
+
+.center {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+}
+
+.clock {
+  font-size: clamp(80px, 14vw, 180px);
+  font-weight: 500;
+  letter-spacing: -2px;
+  line-height: 1;
+}
+
+.greeting {
+  font-size: clamp(26px, 3.4vw, 46px);
+  font-weight: 600;
+  margin-top: 12px;
+}
+
+.name-form,
+.focus {
+  margin-top: 56px;
+}
+
+label {
+  display: block;
+  font-size: clamp(18px, 2vw, 26px);
+  font-weight: 500;
+  margin-bottom: 14px;
+}
+
+.name-form input,
+#focus-input {
+  width: min(520px, 80vw);
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid rgba(255, 255, 255, 0.9);
+  color: #fff;
+  font-size: 26px;
+  text-align: center;
+  padding: 6px 0;
+  outline: none;
+}
+
+.focus-label {
+  font-size: 14px;
+  letter-spacing: 3px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.focus-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  font-size: 28px;
+}
+
+.focus-row input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  cursor: pointer;
+  accent-color: #fff;
+}
+
+.focus-row.done span {
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+
+.icon-btn {
+  background: none;
+  border: none;
+  color: #fff;
+  font-size: 26px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.focus-row:hover .icon-btn,
+.todo-list li:hover .icon-btn {
+  opacity: 0.8;
+}
+
+/* To-do */
+.todo-toggle {
+  position: fixed;
+  top: 22px;
+  right: 28px;
+  background: none;
+  border: none;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 500;
+  cursor: pointer;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
+}
+
+.todo-panel {
+  position: fixed;
+  top: 60px;
+  right: 24px;
+  width: 300px;
+  padding: 18px;
+  border-radius: 10px;
+  background: rgba(15, 15, 15, 0.75);
+  backdrop-filter: blur(8px);
+}
+
+.todo-panel h2 {
+  font-size: 16px;
+  margin-bottom: 10px;
+}
+
+.todo-list {
+  list-style: none;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.todo-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  font-size: 15px;
+}
+
+.todo-list li span {
+  flex: 1;
+  word-break: break-word;
+}
+
+.todo-list li.done span {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.todo-list .icon-btn {
+  font-size: 18px;
+}
+
+#todo-input {
+  width: 100%;
+  margin-top: 8px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.5);
+  color: #fff;
+  font-size: 15px;
+  padding: 6px 0;
+  outline: none;
+}
+
+.footer {
+  position: fixed;
+  bottom: 22px;
+  width: 100%;
+  text-align: center;
+  padding: 0 20px;
+}
+
+.quote {
+  font-size: 17px;
+  font-style: italic;
+  opacity: 0.9;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
+}
+
+.hidden {
+  display: none !important;
+}

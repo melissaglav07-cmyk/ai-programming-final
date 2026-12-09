@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>TVmaze Show Explorer</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 900px; margin: 40px auto; padding: 0 16px; color: #222; }
+    input, select { padding: 8px; font-size: 16px; }
+    input { width: 300px; }
+    button { padding: 8px 14px; font-size: 16px; cursor: pointer; }
+    .error { color: #b00020; }
+
+    /* Show info card */
+    #show { display: flex; gap: 20px; margin: 24px 0; }
+    #show img { width: 160px; border-radius: 6px; }
+    .facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+    .fact { background: #f0f0f0; border-radius: 12px; padding: 4px 10px; font-size: 14px; }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 8px; margin: 16px 0; border-bottom: 1px solid #ddd; }
+    .tab { border: none; background: none; padding: 10px 14px; border-bottom: 3px solid transparent; }
+    .tab.active { border-bottom-color: #3c6e71; font-weight: bold; }
+    .hidden { display: none; }
+
+    /* Episodes */
+    table { border-collapse: collapse; width: 100%; margin-bottom: 20px; }
+    th, td { border-bottom: 1px solid #ddd; padding: 6px; text-align: left; }
+    h3 { margin-top: 24px; }
+
+    /* Cast */
+    #cast-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; }
+    .actor { text-align: center; font-size: 14px; }
+    .actor img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 6px; background: #eee; }
+  </style>
+</head>
+<body>
+  <h1>TVmaze Show Explorer</h1>
+
+  <form id="search-form">
+    <input id="search-input" type="text" placeholder="e.g. The Big Bang Theory" required>
+    <button type="submit">Search</button>
+  </form>
+
+  <p id="message"></p>
+  <div id="show"></div>
+
+  <!-- Tabs: hidden until a show is loaded -->
+  <div id="results" class="hidden">
+    <div class="tabs">
+      <button class="tab active" data-tab="episodes-tab">Episodes</button>
+      <button class="tab" data-tab="cast-tab">Cast</button>
+    </div>
+
+    <div id="episodes-tab">
+      <label>Season:
+        <select id="season-filter"></select>
+      </label>
+      <div id="episodes"></div>
+    </div>
+
+    <div id="cast-tab" class="hidden">
+      <div id="cast-list"></div>
+    </div>
+  </div>
+
+  <script>
+    const BASE_URL = "https://api.tvmaze.com";
+
+    // We keep the episodes in memory so the season filter can
+    // re-draw the table WITHOUT calling the API again.
+    let allEpisodes = [];
+
+    // Small helper: call an endpoint and return the JSON.
+    async function callApi(path) {
+      const response = await fetch(BASE_URL + path);
+      if (response.status === 404) return null;
+      if (!response.ok) throw new Error(`Error ${response.status}`);
+      return response.json();
+    }
+
+    // ---------- API CALLS (one function per endpoint) ----------
+
+    // 1. Name -> show object (contains id, genres, rating, network, summary...)
+    function getShowByName(name) {
+      return callApi(`/singlesearch/shows?q=${encodeURIComponent(name)}`);
+    }
+
+    // 2. ID -> all episodes
+    function getEpisodes(showId) {
+      return callApi(`/shows/${showId}/episodes`);
+    }
+
+    // 3. ID -> list of seasons (number, number of episodes, start/end dates)
+    function getSeasons(showId) {
+      return callApi(`/shows/${showId}/seasons`);
+    }
+
+    // 4. ID -> main cast (each item has a "person" = actor and a "character")
+    function getCast(showId) {
+      return callApi(`/shows/${showId}/cast`);
+    }
+
+    // ---------- DISPLAY ----------
+
+    function displayShow(show, seasons, episodes) {
+      const img = show.image ? `<img src="${show.image.medium}" alt="${show.name}">` : "";
+      const network = show.network ? show.network.name
+                    : show.webChannel ? show.webChannel.name : "Unknown";
+      const rating = show.rating && show.rating.average ? `⭐ ${show.rating.average}/10` : "No rating";
+      const years = `${(show.premiered || "?").slice(0, 4)} – ${show.ended ? show.ended.slice(0, 4) : "now"}`;
+
+      document.getElementById("show").innerHTML = `
+        ${img}
+        <div>
+          <h2>${show.name}</h2>
+          <div class="facts">
+            <span class="fact">${seasons.length} seasons</span>
+            <span class="fact">${episodes.length} episodes</span>
+            <span class="fact">${years}</span>
+            <span class="fact">${show.status}</span>
+            <span class="fact">${network}</span>
+            <span class="fact">${rating}</span>
+            <span class="fact">${show.genres.join(", ") || "No genre"}</span>
+          </div>
+          ${show.summary || ""}
+        </div>`;
+    }
+
+    // Fill the season dropdown: "All seasons", "Season 1", "Season 2"...
+    function fillSeasonFilter(seasons) {
+      const options = seasons.map(s =>
+        `<option value="${s.number}">Season ${s.number} (${s.episodeOrder || "?"} episodes)</option>`
+      ).join("");
+      document.getElementById("season-filter").innerHTML =
+        `<option value="all">All seasons</option>` + options;
+    }
+
+    // Draw the episodes, grouped by season, with one table per season.
+    function displayEpisodes(selectedSeason) {
+      const episodes = selectedSeason === "all"
+        ? allEpisodes
+        : allEpisodes.filter(ep => ep.season === Number(selectedSeason));
+
+      // Group episodes by season number: { 1: [...], 2: [...] }
+      const bySeason = {};
+      for (const ep of episodes) {
+        if (!bySeason[ep.season]) bySeason[ep.season] = [];
+        bySeason[ep.season].push(ep);
+      }
+
+      let html = "";
+      for (const seasonNumber in bySeason) {
+        const rows = bySeason[seasonNumber].map(ep => `
+          <tr>
+            <td>E${ep.number ?? "special"}</td>
+            <td>${ep.name}</td>
+            <td>${ep.airdate || "-"}</td>
+            <td>${ep.rating && ep.rating.average ? ep.rating.average : "-"}</td>
+          </tr>`).join("");
+
+        html += `
+          <h3>Season ${seasonNumber}</h3>
+          <table>
+            <tr><th>Episode</th><th>Title</th><th>Air date</th><th>Rating</th></tr>
+            ${rows}
+          </table>`;
+      }
+      document.getElementById("episodes").innerHTML = html;
+    }
+
+    function displayCast(cast) {
+      if (cast.length === 0) {
+        document.getElementById("cast-list").innerHTML = "<p>No cast information.</p>";
+        return;
+      }
+      document.getElementById("cast-list").innerHTML = cast.map(member => {
+        const photo = member.person.image ? member.person.image.medium : "";
+        return `
+          <div class="actor">
+            <img src="${photo}" alt="${member.person.name}">
+            <strong>${member.person.name}</strong><br>
+            as ${member.character.name}
+          </div>`;
+      }).join("");
+    }
+
+    // ---------- EVENTS ----------
+
+    // Search: runs when the user presses Enter or clicks Search
+    document.getElementById("search-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const name = document.getElementById("search-input").value.trim();
+      const message = document.getElementById("message");
+
+      message.className = "";
+      message.textContent = "Searching...";
+      document.getElementById("show").innerHTML = "";
+      document.getElementById("results").classList.add("hidden");
+
+      try {
+        // Call 1: name -> show (we need its ID for everything else)
+        const show = await getShowByName(name);
+        if (!show) {
+          message.className = "error";
+          message.textContent = `No show found for "${name}".`;
+          return;
+        }
+
+        // Calls 2, 3 and 4 all only need the ID, so they don't depend on each other.
+        // Promise.all sends them at the same time and waits for all three -> faster.
+        const [episodes, seasons, cast] = await Promise.all([
+          getEpisodes(show.id),
+          getSeasons(show.id),
+          getCast(show.id)
+        ]);
+
+        allEpisodes = episodes;
+        message.textContent = "";
+        displayShow(show, seasons, episodes);
+        fillSeasonFilter(seasons);
+        displayEpisodes("all");
+        displayCast(cast);
+        showTab("episodes-tab");
+        document.getElementById("results").classList.remove("hidden");
+      } catch (error) {
+        message.className = "error";
+        message.textContent = "Something went wrong: " + error.message;
+      }
+    });
+
+    // Season filter: re-draws the table from memory, no new API call
+    document.getElementById("season-filter").addEventListener("change", (event) => {
+      displayEpisodes(event.target.value);
+    });
+
+    // Tabs: show one section, hide the other
+    function showTab(tabId) {
+      for (const tab of document.querySelectorAll(".tab")) {
+        tab.classList.toggle("active", tab.dataset.tab === tabId);
+      }
+      document.getElementById("episodes-tab").classList.toggle("hidden", tabId !== "episodes-tab");
+      document.getElementById("cast-tab").classList.toggle("hidden", tabId !== "cast-tab");
+    }
+    for (const tab of document.querySelectorAll(".tab")) {
+      tab.addEventListener("click", () => showTab(tab.dataset.tab));
+    }
+  </script>
+</body>
+</html>

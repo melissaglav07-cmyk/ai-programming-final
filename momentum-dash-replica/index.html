@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>New Tab</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="background" class="background"></div>
+  <div class="overlay"></div>
+
+  <!-- Top-right: to-do toggle -->
+  <button id="todo-toggle" class="todo-toggle" type="button">To-do</button>
+
+  <!-- To-do panel -->
+  <aside id="todo-panel" class="todo-panel hidden" aria-label="To-do list">
+    <h2>Today</h2>
+    <ul id="todo-list" class="todo-list"></ul>
+    <form id="todo-form">
+      <input id="todo-input" type="text" placeholder="New to-do" autocomplete="off" maxlength="80">
+    </form>
+  </aside>
+
+  <main class="center">
+    <h1 id="clock" class="clock">00:00</h1>
+    <p id="greeting" class="greeting">Hello.</p>
+
+    <!-- Asked once, if no name is saved yet -->
+    <form id="name-form" class="name-form hidden">
+      <label for="name-input">Hello, what's your name?</label>
+      <input id="name-input" type="text" autocomplete="off" maxlength="30">
+    </form>
+
+    <!-- Daily focus -->
+    <section id="focus-section" class="focus">
+      <form id="focus-form">
+        <label for="focus-input">What is your main focus today?</label>
+        <input id="focus-input" type="text" autocomplete="off" maxlength="80">
+      </form>
+      <div id="focus-display" class="focus-display hidden">
+        <p class="focus-label">TODAY</p>
+        <div class="focus-row">
+          <input id="focus-check" type="checkbox" aria-label="Mark focus as done">
+          <span id="focus-text"></span>
+          <button id="focus-clear" class="icon-btn" type="button" aria-label="Clear focus">&times;</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p id="quote" class="quote"></p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
