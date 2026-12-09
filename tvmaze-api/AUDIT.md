@@ -26,7 +26,12 @@ No secrets were found: the TVmaze API is open and needs no key.
 - A dry run of `git add` confirmed no system or cache files would be uploaded.
 - README: all seven required sections present (Data persistence marked "Not applicable" with an explanation).
 
+## Post-publish check (9 December 2026)
+After the repository was published, it was cloned from GitHub without logging in. It opened successfully, and the files and full Git history were checked:
+- No secrets, keys or personal data appear in any tracked file or in the Git history.
+- No `.DS_Store`, cache or dependency files are tracked.
+- The `.gitignore` files are present in the repository.
+
 ## Remaining limitations
-- Git history could not be checked because the repository had not been created yet at the time of the audit.
 - The app was not run during the audit (as the audit prompt requires); it was tested separately in a browser.
 - Finding no issues does not prove the project is completely safe.
