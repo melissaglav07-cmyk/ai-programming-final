@@ -26,7 +26,12 @@ No secrets or personal data were found. The extension only asks for the `storage
 - A dry run of `git add` confirmed no system files would be uploaded.
 - README: all seven required sections present.
 
+## Post-publish check (9 December 2026)
+After the repository was published, it was cloned from GitHub without logging in. It opened successfully, and the files and full Git history were checked:
+- No secrets, keys or personal data appear in any tracked file or in the Git history.
+- No `.DS_Store`, cache or dependency files are tracked.
+- The `.gitignore` files are present in the repository.
+
 ## Remaining limitations
-- Git history could not be checked because the repository had not been created yet at the time of the audit.
 - The extension was tested in Chrome only.
 - Finding no issues does not prove the project is completely safe.
